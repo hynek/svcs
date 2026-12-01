@@ -46,7 +46,7 @@ jobs:
         run: uv sync --locked --group benchmarks
 
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@v5.6.3
+        uses: CodSpeedHQ/action@v5.8.0
         with:
           mode: simulation
           run: uv run --no-sync pytest benchmarks --codspeed
@@ -75,6 +75,6 @@ jobs:
         run: uv pip install --system --compile-bytecode .
 
       - name: Run import benchmarks
-        uses: CodSpeedHQ/action@v5.6.3
+        uses: CodSpeedHQ/action@v5.8.0
         with:
           mode: simulation
