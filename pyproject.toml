@@ -100,6 +100,11 @@ dev = [
 # Dependency cooldown
 exclude-newer = "1 week"
 
+[tool.uv.exclude-newer-package]
+# Improved attrs support is recent and ongoing in modern type checkers.
+ty = false
+pyrefly = false
+
 
 [project.urls]
 Changelog = "https://github.com/hynek/svcs/blob/main/CHANGELOG.md"
