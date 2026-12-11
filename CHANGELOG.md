@@ -18,6 +18,7 @@ You can find our backwards-compatibility policy [here](https://github.com/hynek/
 ### Added
 
 - `svcs.fastapi.DepSyncContainer` and its provider `svcs.fastapi.sync_container()` let FastAPI run synchronous service cleanup in its thread pool.
+  [#201](https://github.com/hynek/svcs/pull/201)
 
 
 ### Changed
