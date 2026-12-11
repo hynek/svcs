@@ -75,6 +75,14 @@ async def view2(services: svcs.fastapi.DepContainer) -> JSONResponse:
     return JSONResponse({}, 200)
 
 
+@app.get("/sync")
+def sync_view(services: svcs.fastapi.DepSyncContainer) -> JSONResponse:
+    assert_type(services, svcs.Container)
+    assert_type(services.get(int), int)
+
+    return JSONResponse({}, 200)
+
+
 assert_type(svcs.fastapi.get_registry(app), svcs.Registry)
 
 

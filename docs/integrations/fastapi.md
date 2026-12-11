@@ -76,6 +76,19 @@ async def index(services: svcs.fastapi.DepContainer):
     db = services.get(Database)
 ```
 
+If **all** services in a container have synchronous cleanup, you can use {class}`svcs.fastapi.DepSyncContainer`, the alias for {func}`svcs.fastapi.sync_container`.
+FastAPI then runs cleanup in its thread pool, so the cleanup doesn't block your event loop.
+The view and the cleanup can run on different worker threads.
+
+```python
+@app.get("/")
+def index(services: svcs.fastapi.DepSyncContainer):
+    db = services.get(Database)
+```
+
+Use the same dependency in a view and its dependencies to share one container.
+If a request uses both `DepSyncContainer` and `DepContainer`, each provider creates its own container.
+
 For the rarer case that a view needs the registry itself instead of a container, *svcs* also comes with the {func}`svcs.fastapi.registry` dependency and its alias {class}`svcs.fastapi.DepRegistry`:
 
 ```python
@@ -119,7 +132,8 @@ Otherwise the lifespan function overwrites your settings.
 
 ## Cleanup
 
-If you initialize the application with a lifespan as shown above, and use the {func}`svcs.fastapi.container` dependency to get your services, everything is cleaned up behind you automatically.
+Both container dependencies clean up services at the end of the request.
+Use {class}`svcs.fastapi.DepContainer` for services that need async cleanup.
 
 
 ## API reference
@@ -141,6 +155,10 @@ If you initialize the application with a lifespan as shown above, and use the {f
 .. autofunction:: svcs.fastapi.container
 
 .. autoclass:: svcs.fastapi.DepContainer
+
+.. autofunction:: svcs.fastapi.sync_container
+
+.. autoclass:: svcs.fastapi.DepSyncContainer
 
 .. autofunction:: svcs.fastapi.registry
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 import contextlib
 import inspect
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Iterator
 from typing import TYPE_CHECKING, Annotated, Any, TypeAlias, cast
 
 import attrs
@@ -163,4 +163,28 @@ This allows you write your view like::
         ...
 
 .. versionadded:: 26.2.0
+"""
+
+
+def sync_container(registry: DepRegistry) -> Iterator[svcs.Container]:
+    """
+    Provide a request-scoped container for services with synchronous cleanup.
+
+    FastAPI runs the container's cleanup in its thread pool.
+
+    .. versionadded:: 26.3.0
+    """
+    with svcs.Container(registry) as cont:
+        yield cont
+
+
+DepSyncContainer = Annotated[svcs.Container, Depends(sync_container)]
+"""
+An alias for injecting the :func:`sync_container` dependency::
+
+    @app.get("/")
+    def view(services: svcs.fastapi.DepSyncContainer):
+        ...
+
+.. versionadded:: 26.3.0
 """
