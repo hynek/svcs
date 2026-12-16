@@ -6,6 +6,7 @@ import asyncio
 import typing
 
 from contextlib import asynccontextmanager
+from threading import get_ident
 
 import pytest
 
@@ -69,6 +70,40 @@ async def test_integration(yield_something, cm):
         assert close_me_container.is_aclosed
 
     assert close_me_registry.is_aclosed
+
+
+def test_sync_container():
+    """
+    A sync service closes off the event loop after each request, including
+    requests where the view raises.
+    """
+    closed_off_loop = []
+
+    @svcs.fastapi.lifespan
+    async def lifespan(app: FastAPI, registry: svcs.Registry):
+        loop_thread = get_ident()
+
+        def factory():
+            yield 42
+            closed_off_loop.append(loop_thread != get_ident())
+
+        registry.register_factory(int, factory)
+        yield
+
+    app = FastAPI(lifespan=lifespan)
+
+    @app.get("/{divisor}")
+    def divide(divisor: int, services: svcs.fastapi.DepSyncContainer):
+        return services.get(int) // divisor
+
+    with TestClient(app) as client:
+        assert 21 == client.get("/2").json()
+        assert [True] == closed_off_loop
+
+        with pytest.raises(ZeroDivisionError):
+            client.get("/0")
+
+        assert [True, True] == closed_off_loop
 
 
 def test_get_registry():
