@@ -36,7 +36,8 @@ rest_examples = Sybil(
 
 pytest_collect_file = (markdown_examples + rest_examples).pytest()
 
-collect_ignore = []
+# The docs build writes Markdown copies of all pages into its output.
+collect_ignore = ["docs/_build"]
 try:
     import sphinx  # noqa: F401
 except ImportError:

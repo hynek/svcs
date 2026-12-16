@@ -6,6 +6,8 @@ import os
 
 from importlib import metadata
 
+from docutils import nodes
+
 
 # Set canonical URL from the Read the Docs Domain
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
@@ -32,6 +34,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinxext.opengraph",
     "sphinx_design",
+    "sphinx_llm.txt",
 ]
 
 myst_enable_extensions = [
@@ -114,6 +117,15 @@ html_logo = "_static/logo_with_name.svg"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 
+llms_txt_description = metadata.metadata("svcs")["Summary"]
+llms_txt_full_build = True
+# Write one Markdown copy per page (page.md) instead of two.
+llms_txt_suffix_mode = "replace"
+# The Markdown builder can't render these nodes and warns about them.
+llms_txt_suppress_unknown_node_warnings = ["admonition", "attribution"]
+# Links are relative without a canonical URL, so local builds work too.
+markdown_http_base = html_baseurl
+
 htmlhelp_basename = "svcsdoc"
 
 _descr = f"{metadata.metadata('svcs')['summary']} for Python."
@@ -144,3 +156,24 @@ intersphinx_mapping = {
         None,
     ),
 }
+
+
+# sphinx-markdown-builder 0.6.11 can't render abbreviation nodes, so the
+# Markdown pages lose the keyword-only "*" in signatures. Remove
+# _keep_children(), setup(), and the import of nodes once a release contains
+# https://github.com/liran-funaro/sphinx-markdown-builder/pull/93
+def _keep_children(self, node):
+    """
+    Render only the children of *node*.
+    """
+
+
+def setup(app):
+    """
+    Keep the keyword-only "*" in the signatures of the Markdown pages.
+    """
+    app.add_node(
+        nodes.abbreviation,
+        override=True,
+        markdown=(_keep_children, _keep_children),
+    )
