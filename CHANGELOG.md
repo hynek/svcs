@@ -32,6 +32,7 @@ You can find our backwards-compatibility policy [here](https://github.com/hynek/
 
 - `svcs.Container.get()` and `svcs.Container.aget()`: a service querying another inside its `__enter__` is now closed before it, in a LIFO manner.
   If `__enter__` fails, `__exit__` is not called.
+  [#203](https://github.com/hynek/svcs/pull/203)
 
 
 ## [26.2.0](https://github.com/hynek/svcs/compare/26.1.0...26.2.0) - 2026-08-24
