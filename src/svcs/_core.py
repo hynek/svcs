@@ -1016,6 +1016,10 @@ class Container:
              ``svc_types[0]`` | ``tuple[*svc_types]``: If one service is
              requested, it's returned directly. If multiple are requested, a
              tuple of services is returned.
+
+        .. versionchanged:: 26.3.0
+           Order of closure for the services is now assured: a service is
+           closed before its dependencies.
         """
         rv = []
         for svc_type in svc_types:
@@ -1032,8 +1036,9 @@ class Container:
                 raise TypeError(msg)
 
             if rs.enter and isinstance(svc, AbstractContextManager):
+                entered = svc.__enter__()
                 self._on_close.append((rs, svc))
-                svc = svc.__enter__()
+                svc = entered
 
             self._instantiated[svc_type] = (svc, rs)
 
@@ -1161,6 +1166,10 @@ class Container:
 
         .. versionchanged:: 25.1.0
            Synchronous context managers are now entered/exited, too.
+
+        .. versionchanged:: 26.3.0
+           Order of closure for the services is now assured: a service is
+           closed before its dependencies.
         """
         rv = []
         for svc_type in svc_types:
@@ -1170,11 +1179,13 @@ class Container:
                 continue
 
             if rs.enter and isinstance(svc, AbstractAsyncContextManager):
+                entered = await svc.__aenter__()
                 self._on_close.append((rs, svc))
-                svc = await svc.__aenter__()
+                svc = entered
             elif rs.enter and isinstance(svc, AbstractContextManager):
+                entered = svc.__enter__()
                 self._on_close.append((rs, svc))
-                svc = svc.__enter__()
+                svc = entered
             # _lookup() doesn't handle async factories, so we have to live with
             # some repetition.
             elif isawaitable(svc):
@@ -1185,11 +1196,13 @@ class Container:
                 # Factory returned a contextmanager.
                 match svc:
                     case AbstractAsyncContextManager() if rs.enter:
+                        entered = await svc.__aenter__()
                         self._on_close.append((rs, svc))
-                        svc = await svc.__aenter__()
+                        svc = entered
                     case AbstractContextManager() if rs.enter:
+                        entered = svc.__enter__()
                         self._on_close.append((rs, svc))
-                        svc = svc.__enter__()
+                        svc = entered
 
             self._instantiated[svc_type] = (svc, rs)
 
