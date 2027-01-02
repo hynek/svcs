@@ -178,6 +178,9 @@ If a factory is a [generator](https://docs.python.org/3/tutorial/classes.html#ge
 At the end, you run {meth}`svcs.Container.close()` and all context managers will be exited.
 You can use this to close files, return database connections to a pool, and so on.
 
+Context managers will be exited in the reverse order of their entering.
+A service can use its dependencies during its own closure.
+
 Async context managers and async generators work the same way.
 
 You can also use containers as (async) context managers that (a)close automatically on exit:

@@ -143,6 +143,100 @@ class TestContainer:
         assert entered
         assert left
 
+    def test_close_dependent_before_dependency(self, container):
+        """
+        If a factory acquires another service while it's being entered, it's
+        closed before the service it depends on.
+        """
+        closed = []
+
+        def dependency():
+            yield Service()
+            closed.append(Service)
+
+        def dependent(svcs_container):
+            svcs_container.get(Service)
+            yield AnotherService()
+            closed.append(AnotherService)
+
+        container.registry.register_factory(Service, dependency)
+        container.registry.register_factory(AnotherService, dependent)
+
+        with container:
+            container.get(AnotherService)
+
+        assert [AnotherService, Service] == closed
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("async_factory", [False, True])
+    @pytest.mark.parametrize("async_cm", [False, True])
+    async def test_aclose_dependent_before_dependency(
+        self, container, async_cm, async_factory
+    ):
+        """
+        aget keeps the same order for sync and async context managers, whether
+        they come from a sync or an async factory.
+        """
+        closed = []
+
+        def dependency():
+            yield Service()
+            closed.append(Service)
+
+        @contextmanager
+        def sync_dependent(svcs_container):
+            svcs_container.get(Service)
+            yield AnotherService()
+            closed.append(AnotherService)
+
+        @asynccontextmanager
+        async def async_dependent(svcs_container):
+            await svcs_container.aget(Service)
+            yield AnotherService()
+            closed.append(AnotherService)
+
+        cm = async_dependent if async_cm else sync_dependent
+
+        async def return_cm(svcs_container):
+            return cm(svcs_container)
+
+        container.registry.register_factory(Service, dependency)
+        container.registry.register_factory(
+            AnotherService, return_cm if async_factory else cm
+        )
+
+        async with container:
+            await container.aget(AnotherService)
+
+        assert [AnotherService, Service] == closed
+
+    def test_failed_enter_is_not_closed(self, container):
+        """
+        Like in a with statement, a context manager whose __enter__ fails is
+        not exited, but the services it has already acquired are.
+        """
+        closed = []
+
+        def dependency():
+            yield Service()
+            closed.append(Service)
+
+        class FailingEnter:
+            __exit__ = Mock()
+
+            def __enter__(self):
+                container.get(Service)
+                raise ValueError
+
+        container.registry.register_factory(Service, dependency)
+        container.registry.register_factory(AnotherService, FailingEnter)
+
+        with container, pytest.raises(ValueError):
+            container.get(AnotherService)
+
+        assert [Service] == closed
+        FailingEnter.__exit__.assert_not_called()
+
     def test_gc_warning(self, recwarn, registry):
         """
         If a container is gc'ed with pending cleanups, a warning is raised.
